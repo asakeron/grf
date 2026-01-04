@@ -22,8 +22,7 @@
 /* We will store linked lists in our hash tables, so first make the linked list typedef
  */
 
-#ifndef _HASH_TABLES_H
-#define _HASH_TABLES_H
+#pragma once
 
 typedef struct _list_element {
 	char *string;
@@ -54,6 +53,3 @@ int hash_remove_element(hash_table *, char *);
 void hash_free_table(hash_table *);
 list_element **hash_foreach(hash_table *);
 void **hash_foreach_val(hash_table *);
-
-#endif
-

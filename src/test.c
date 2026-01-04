@@ -1,15 +1,17 @@
-#define GRF_NO_EXPORT
+#include "grf.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include <stdbool.h>
+#ifdef HAS_SYS_TIME_H
 #include <sys/time.h>
-#include <grf.h>
+#endif
 
-#ifndef __WIN32
+#ifdef HAS_SYS_TIME_H
 struct timeval tv;
 
-inline void timer_start() {
+void timer_start() {
 	gettimeofday((struct timeval *)&tv, NULL);
 }
 
@@ -22,22 +24,16 @@ void timer_end(const char *reason) {
 	printf(reason, diff);
 }
 #else
-#define timer_start()
-#define timer_end(x)
-#endif
-
-void test_grf_version() {
-	uint32_t version=grf_version();
-	uint8_t major, minor, revision;
-	major = (version >> 16) & 0xff;
-	minor = (version >> 8) & 0xff;
-	revision = version & 0xff;
-	printf(" - test_version(): 0x%06x (%d.%d.%d)\n", version, major, minor, revision);
-	if ( (major != VERSION_MAJOR) || (minor != VERSION_MINOR) || (revision != VERSION_REVISION)) {
-		puts("Error: This test program was not compiled for this lib!");
-		exit(1);
-	}
+void
+timer_start ()
+{
 }
+
+void
+timer_end (const char *reason)
+{
+}
+#endif
 
 void test_new_handler() {
 	void *handler, *handler2;
@@ -212,9 +208,7 @@ grf_free(handler);
 }
 
 int main() {
-	puts(grf_versionstring());
 	puts(" * Running library tests...");
-	test_grf_version();
 	test_new_handler();
 	test_load_file();
 	return 0;

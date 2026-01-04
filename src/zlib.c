@@ -1,4 +1,3 @@
-#include <grf.h>
 #include <zlib.h>
 
 int zlib_buffer_inflate(void *dest, int destlen, void *src, int srclen) {
@@ -54,4 +53,3 @@ int zlib_buffer_deflate(void *dest, int destlen, void *src, int srclen, int leve
 	if (err != Z_OK) return 0;
 	return stream.total_out;
 }
-

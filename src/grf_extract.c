@@ -1,12 +1,14 @@
 #include <grf.h>
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
 int glob( const char *c, const char *s );
-void usage();
+void usage(char *);
 
 int main(int argc, char** argv) {
+  printf ("oi\n");
   char* grf_file = NULL;
   char* grf_path = NULL;
   char* out_path = NULL;

@@ -2,14 +2,11 @@
  * EUC-KR handling functions
  */
 
-/* C99 */
+#include "unicode_table_uhc.h"
+
 #include <stdint.h>
 #include <stdbool.h>
-
 #include <stdlib.h>
-
-#include "unicode_table_uhc.h"
-#include <grf.h>
 
 static uint32_t euc_kr_strlen(const uint8_t *euckr) {
 	uint32_t c=0;
@@ -141,7 +138,7 @@ static bool euc_kr_append_from_wchar(uint8_t **r, int c) {
 	return true;
 }
 
-GRFEXPORT char *utf8_to_euc_kr_r(const char *orig, uint8_t *res) {
+char *utf8_to_euc_kr_r(const char *orig, uint8_t *res) {
 	int c;
 	uint32_t flen = utf8_strlen((const uint8_t *)orig);
 	uint8_t *t = (uint8_t *)orig;
@@ -176,7 +173,7 @@ GRFEXPORT char *utf8_to_euc_kr_r(const char *orig, uint8_t *res) {
 	return (char *)res;
 }
 
-GRFEXPORT char *euc_kr_to_utf8_r(const char *orig, uint8_t *res) {
+char *euc_kr_to_utf8_r(const char *orig, uint8_t *res) {
 	int c;
 	uint32_t flen = euc_kr_strlen((const uint8_t *)orig); /* final len */
 	uint8_t *t = (uint8_t *)orig;
@@ -239,12 +236,12 @@ GRFEXPORT char *euc_kr_to_utf8_r(const char *orig, uint8_t *res) {
 	return (char *)res;
 }
 
-GRFEXPORT char *euc_kr_to_utf8(const char *orig) {
+char *euc_kr_to_utf8(const char *orig) {
 	static uint8_t *res[4096]; // should be enough
 	return euc_kr_to_utf8_r(orig, (uint8_t *)&res);
 }
 
-GRFEXPORT char *utf8_to_euc_kr(const char *orig) {
+char *utf8_to_euc_kr(const char *orig) {
 	static uint8_t *res[4096]; // should be enough
 	return utf8_to_euc_kr_r(orig, (uint8_t *)&res);
 }

@@ -1,14 +1,23 @@
+#include "grf.h"
+
 #include <stdlib.h>
 #include <zlib.h>
+#ifdef HAS_UNISTD_H
 #include <unistd.h>
+#endif
 #include <string.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <stdio.h>
-#include <grf.h>
-#ifndef __WIN32
+#ifdef HAS_LIBGEN_H
 #include <libgen.h>
 #endif
+
+#ifndef HAS_UNISTD_H
+#include <io.h>
+#define ftruncate _chsize_s
+#endif
+
 
 /* BEGIN: INCLUDE FROM GRFIO.C */
 
@@ -205,7 +214,7 @@ static unsigned char * decode_filename(unsigned char *buf, int len) {
 
 /* END: INCLUDE FROM GRFIO.C */
 
-#ifdef __WIN32
+//#ifdef __WIN32
 /* compatibility : function missing in windows. */
 
 static char *dirname(char *d) {
@@ -216,7 +225,7 @@ static char *dirname(char *d) {
 	}
 	return ".";
 }
-#endif
+//#endif
 
 static void prv_grf_free_node(struct grf_node *node) {
 	free(node->filename);
@@ -278,7 +287,7 @@ static void prv_grf_reg_tree_node(struct grf_treenode *root, struct grf_node *cu
 	hash_add_element(parent->subdir, (char *)&dirname, new);
 }
 
-GRFEXPORT grf_handle grf_new_by_fd(int fd, bool writemode) {
+grf_handle grf_new_by_fd(int fd, bool writemode) {
 	grf_handle handler;
 
 	if (fd < 0) return NULL;
@@ -320,19 +329,19 @@ grf_node prv_grf_find_free_space(grf_handle handler, size_t size, grf_node inode
 	return cur;
 }
 
-GRFEXPORT grf_handle grf_new(const char *filename, bool writemode) {
+grf_handle grf_new(const char *filename, bool writemode) {
 	int fd;
 
 	fd = open(filename, (writemode!=false?O_RDWR | O_CREAT:O_RDONLY) | OPEN_OPTIONS, 0744);
 	return grf_new_by_fd(fd, writemode);
 }
 
-GRFEXPORT void grf_set_callback(grf_handle handler, bool (*callback)(void *, grf_handle, int, int, const char *), void *etc) {
+void grf_set_callback(grf_handle handler, bool (*callback)(void *, grf_handle, int, int, const char *), void *etc) {
 	handler->callback = callback;
 	handler->callback_etc = etc;
 }
 
-GRFEXPORT bool grf_merge(grf_handle dest, grf_handle src, uint8_t repack_type) {
+bool grf_merge(grf_handle dest, grf_handle src, uint8_t repack_type) {
 	struct grf_node *cur, *rep, *prev;
 	void *ptr;
 	uint32_t i=0;
@@ -446,7 +455,7 @@ static void prv_grf_recount_wasted_space(struct grf_handler *handler) {
 	handler->wasted_space = w;
 }
 
-GRFEXPORT bool grf_repack(grf_handle handler, uint8_t repack_type) {
+bool grf_repack(grf_handle handler, uint8_t repack_type) {
 	struct grf_node *node = handler->first_node;
 	struct grf_node *prenode;
 	uint32_t i=0;
@@ -483,7 +492,7 @@ GRFEXPORT bool grf_repack(grf_handle handler, uint8_t repack_type) {
 		if (next == NULL) break; /* can't remove void at end */
 		if (node->pos+node->len_aligned < next->pos) { // found a gap !
 			// save position of current file at end of GRF, in case of problem while repacking~
-			void *filemem;
+			char *filemem;
 			int p=0;
 			lseek(handler->fd, save_pos + GRF_HEADER_SIZE, SEEK_SET);
 			write(handler->fd, (void *)(&next->pos), 4);
@@ -511,7 +520,7 @@ GRFEXPORT bool grf_repack(grf_handle handler, uint8_t repack_type) {
 			while(p<next->len_aligned) p+=write(handler->fd, filemem+p, next->len_aligned - p);
 		} else {
 			bool need_write = false;
-			void *filemem;
+			char *filemem;
 			int p;
 			// no need to move file, but...
 			if (repack_type >= GRF_REPACK_DECRYPT) {
@@ -546,7 +555,7 @@ static inline size_t prv_grf_strnlen(const char *str, const size_t maxlen) {
 	return maxlen;
 }
 
-GRFEXPORT void grf_create_tree(grf_handle handler) {
+void grf_create_tree(grf_handle handler) {
 	struct grf_node *cur_node;
 	uint32_t i=0, j=100;
 	if (handler->root != NULL) return;
@@ -576,40 +585,40 @@ GRFEXPORT void grf_create_tree(grf_handle handler) {
 	}
 }
 
-GRFEXPORT grf_treenode grf_tree_get_root(grf_handle handler) {
+grf_treenode grf_tree_get_root(grf_handle handler) {
 	return handler->root;
 }
 
-GRFEXPORT grf_treenode *grf_tree_list_node(grf_treenode node) {
+grf_treenode *grf_tree_list_node(grf_treenode node) {
 	if (!node->is_dir) return NULL;
 	return (grf_treenode *)hash_foreach_val(node->subdir);
 }
 
-GRFEXPORT bool grf_tree_is_dir(grf_treenode node) {
+bool grf_tree_is_dir(grf_treenode node) {
 	return node->is_dir;
 }
 
-GRFEXPORT uint32_t grf_tree_dir_count_files(grf_treenode node) {
+uint32_t grf_tree_dir_count_files(grf_treenode node) {
 	return node->subdir->count;
 }
 
-GRFEXPORT grf_node grf_tree_get_file(grf_treenode node) {
+grf_node grf_tree_get_file(grf_treenode node) {
 	return node->ptr;
 }
 
-GRFEXPORT const char *grf_tree_get_name(grf_treenode node) {
+const char *grf_tree_get_name(grf_treenode node) {
 	return node->name;
 }
 
-GRFEXPORT grf_treenode grf_tree_get_parent(grf_treenode node) {
+grf_treenode grf_tree_get_parent(grf_treenode node) {
 	return node->parent;
 }
 
-GRFEXPORT grf_treenode grf_file_get_tree(grf_node handler) {
+grf_treenode grf_file_get_tree(grf_node handler) {
 	return handler->tree_parent;
 }
 
-GRFEXPORT void grf_update_id_list(grf_handle handler) {
+void grf_update_id_list(grf_handle handler) {
 	struct grf_node *cur;
 	int i=0;
 	if (handler->node_table != NULL) free(handler->node_table);
@@ -679,7 +688,7 @@ static bool prv_grf_load(struct grf_handler *handler) {
 	uint32_t wasted_space=0;
 	uint32_t brokenpos;
 	int dlen, result;
-	void *table, *table_comp, *pos, *pos_max;
+	char *table, *table_comp, *pos, *pos_max;
 	struct grf_node *entry, *last;
 	int hcall = 100;
 
@@ -1003,7 +1012,7 @@ static bool prv_grf_load(struct grf_handler *handler) {
 	return true;
 }
 
-GRFEXPORT grf_handle grf_load_from_new(grf_handle handler) {
+grf_handle grf_load_from_new(grf_handle handler) {
 	if (handler == NULL) return NULL;
 	
 	if (prv_grf_load((struct grf_handler *)handler) == false) {
@@ -1013,7 +1022,7 @@ GRFEXPORT grf_handle grf_load_from_new(grf_handle handler) {
 	return handler;
 }
 
-GRFEXPORT grf_handle grf_load(const char *filename, bool writemode) {
+grf_handle grf_load(const char *filename, bool writemode) {
 	void *handler;
 
 	handler = grf_new(filename, writemode);
@@ -1021,7 +1030,7 @@ GRFEXPORT grf_handle grf_load(const char *filename, bool writemode) {
 	return grf_load_from_new(handler);
 }
 
-GRFEXPORT bool grf_file_rename(grf_node handler, const char *newname) {
+bool grf_file_rename(grf_node handler, const char *newname) {
 	void *rep;
 	if (!handler->parent->write_mode) return false;
 	handler->parent->need_save = true;
@@ -1036,7 +1045,7 @@ GRFEXPORT bool grf_file_rename(grf_node handler, const char *newname) {
 	return true;
 }
 
-GRFEXPORT bool grf_file_delete(grf_node handler) {
+bool grf_file_delete(grf_node handler) {
 	struct grf_handler *parent = handler->parent;
 	uint32_t len_aligned = handler->len_aligned;
 	struct grf_node *next = handler->next;
@@ -1050,58 +1059,58 @@ GRFEXPORT bool grf_file_delete(grf_node handler) {
 	return true;
 }
 
-GRFEXPORT uint32_t grf_filecount(grf_handle handler) {
+uint32_t grf_filecount(grf_handle handler) {
 	return handler->filecount;
 }
 
-GRFEXPORT uint32_t grf_wasted_space(grf_handle handler) {
+uint32_t grf_wasted_space(grf_handle handler) {
 	return handler->wasted_space;
 }
 
-GRFEXPORT grf_node grf_get_file(grf_handle handler, const char *filename) {
+grf_node grf_get_file(grf_handle handler, const char *filename) {
 	return hash_lookup(handler->fast_table, filename);
 }
 
-GRFEXPORT const char *grf_file_get_filename(grf_node handler) {
+const char *grf_file_get_filename(grf_node handler) {
 	return handler->filename;
 }
 
-GRFEXPORT const char *grf_file_get_basename(grf_node handler) {
+const char *grf_file_get_basename(grf_node handler) {
 	char *name = handler->filename;
 	char *name2 = name + strlen(name);
 	for(;(*(name2-1)!='/') && (*(name2-1)!='\\') && (name2>name);name2--);
 	return name2;
 }
 
-GRFEXPORT uint32_t grf_file_get_size(grf_node handler) {
+uint32_t grf_file_get_size(grf_node handler) {
 	return handler->size;
 }
 
-GRFEXPORT uint32_t grf_file_get_storage_pos(grf_node handler) {
+uint32_t grf_file_get_storage_pos(grf_node handler) {
 	return handler->pos;
 }
 
-GRFEXPORT uint32_t grf_file_get_storage_flags(grf_node handler) {
+uint32_t grf_file_get_storage_flags(grf_node handler) {
 	return handler->flags;
 }
 
-GRFEXPORT uint32_t grf_file_get_storage_size(grf_node handler) {
+uint32_t grf_file_get_storage_size(grf_node handler) {
 	return handler->len_aligned;
 }
 
-GRFEXPORT uint32_t grf_file_get_id(grf_node node) {
+uint32_t grf_file_get_id(grf_node node) {
 	return node->id;
 }
 
-GRFEXPORT grf_node grf_get_file_by_id(grf_handle handler, uint32_t id) {
+grf_node grf_get_file_by_id(grf_handle handler, uint32_t id) {
 	return handler->node_table[id];
 }
 
-GRFEXPORT grf_node *grf_get_file_id_list(grf_handle handler) {
+grf_node *grf_get_file_id_list(grf_handle handler) {
 	return handler->node_table;
 }
 
-GRFEXPORT uint32_t grf_file_get_contents(grf_node fhandler, void *target) {
+uint32_t grf_file_get_contents(grf_node fhandler, void *target) {
 	void *comp;
 	struct grf_handler *handler;
 	uint32_t count;
@@ -1120,9 +1129,9 @@ GRFEXPORT uint32_t grf_file_get_contents(grf_node fhandler, void *target) {
 	return count;
 }
 
-GRFEXPORT uint32_t grf_file_put_contents_to_fd(grf_node file, int fd) {
+uint32_t grf_file_put_contents_to_fd(grf_node file, int fd) {
 	uint32_t size;
-	void *ptr;
+	char *ptr;
 	uint32_t p=0;
 	size = grf_file_get_size(file);
 	if (size == 0) return 0;
@@ -1175,11 +1184,11 @@ static bool prv_grf_do_mkdir(char *name) {
 	return true;
 }
 
-GRFEXPORT bool grf_put_contents_to_file(grf_node file, const char *fn) {
+bool grf_put_contents_to_file(grf_node file, const char *fn) {
 	int i,p=0;
 	char *name;
 	size_t len, size;
-	void *ptr;
+	char *ptr;
 	FILE *f;
 	name = strdup(fn);
 	len = strlen(name);
@@ -1217,7 +1226,7 @@ GRFEXPORT bool grf_put_contents_to_file(grf_node file, const char *fn) {
 }
 
 
-GRFEXPORT grf_node grf_file_add(grf_handle handler, const char *filename, void *ptr, size_t size) {
+grf_node grf_file_add(grf_handle handler, const char *filename, void *ptr, size_t size) {
 	// returns pointer to the newly created file structure
 	void *ptr_comp;
 	struct grf_node *prev, *ptr_file;
@@ -1286,7 +1295,7 @@ GRFEXPORT grf_node grf_file_add(grf_handle handler, const char *filename, void *
 	return ptr_file;
 }
 
-GRFEXPORT grf_node grf_file_add_fd(grf_handle handler, const char *filename, int fp) {
+grf_node grf_file_add_fd(grf_handle handler, const char *filename, int fp) {
 	void *ptr, *res;
 	struct stat s;
 
@@ -1299,7 +1308,7 @@ GRFEXPORT grf_node grf_file_add_fd(grf_handle handler, const char *filename, int
 	return res;
 }
 
-GRFEXPORT grf_node grf_file_add_path(grf_handle handler, const char *filename, const char *real_filename) {
+grf_node grf_file_add_path(grf_handle handler, const char *filename, const char *real_filename) {
 	int fp;
 	void *res;
 
@@ -1309,23 +1318,23 @@ GRFEXPORT grf_node grf_file_add_path(grf_handle handler, const char *filename, c
 	return res;
 }
 
-GRFEXPORT grf_node *grf_get_file_list(grf_handle handler) {
+grf_node *grf_get_file_list(grf_handle handler) {
 	return (grf_node *)hash_foreach_val(handler->fast_table);
 }
 
-GRFEXPORT grf_node grf_get_file_first(grf_handle handler) {
+grf_node grf_get_file_first(grf_handle handler) {
 	return handler->first_node;
 }
 
-GRFEXPORT grf_node grf_get_file_next(grf_node handler) {
+grf_node grf_get_file_next(grf_node handler) {
 	return handler->next;
 }
 
-GRFEXPORT grf_node grf_get_file_prev(grf_node handler) {
+grf_node grf_get_file_prev(grf_node handler) {
 	return handler->prev;
 }
 
-GRFEXPORT void grf_set_compression_level(grf_handle handler, int level) {
+void grf_set_compression_level(grf_handle handler, int level) {
 	handler->compression_level = level;
 }
 
@@ -1356,7 +1365,7 @@ static bool prv_grf_write_table(struct grf_handler *handler) {
 	// Len of Filename + 1 + sizeof(struct grf_table_entry_data)
 	uint32_t table_size=0;
 	struct grf_node *node = handler->first_node;
-	void *table, *pos;
+	char *table, *pos;
 	struct grf_node *prev;
 
 	while(node != NULL) {
@@ -1430,7 +1439,7 @@ static bool prv_grf_write_table(struct grf_handler *handler) {
 	return true;
 }
 
-GRFEXPORT void grf_free(grf_handle handler) {
+void grf_free(grf_handle handler) {
 	if (handler == NULL) return;
 
 	if (handler->need_save) grf_save(handler);
@@ -1441,7 +1450,7 @@ GRFEXPORT void grf_free(grf_handle handler) {
 	free(handler);
 }
 
-GRFEXPORT bool grf_save(grf_handle handler) {
+bool grf_save(grf_handle handler) {
 	if (handler == NULL) return false;
 
 	handler->filecount = handler->fast_table->count;

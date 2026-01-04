@@ -3,13 +3,12 @@
  *
  */
 
+/* Local includes */
+#include "hash_tables.h"
+
 /* System includes */
 #include <stdlib.h>
 #include <string.h>
-
-/* Local includes */
-#include <hash_tables.h>
-#include <grf.h>
 
 /* Our hash function
  * It is based on the published UNIX ELF hash algorythm used to find object files

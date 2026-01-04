@@ -22,8 +22,7 @@
  *
  */
 
-#ifndef UNICODE_TABLE_UHC_H
-#define UNICODE_TABLE_UHC_H
+#pragma once
 
 /*
  * Unicode table
@@ -7179,7 +7178,3 @@ static const unsigned short ucs_r2_uhc_table[] = {
 
 static const int ucs_r2_uhc_table_min = 0xff00;
 static const int ucs_r2_uhc_table_max = 0xff00 + (sizeof (ucs_r2_uhc_table) / sizeof (unsigned short));
-
-
-
-#endif /* UNICODE_TABLE_UHC_H */
