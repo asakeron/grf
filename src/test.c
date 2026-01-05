@@ -9,7 +9,7 @@
 #ifndef __WIN32
 struct timeval tv;
 
-inline void timer_start() {
+extern inline void timer_start() {
 	gettimeofday((struct timeval *)&tv, NULL);
 }
 
