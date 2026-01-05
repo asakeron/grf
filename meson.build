@@ -1,6 +1,6 @@
 project ('grf', 'c',
   version         : '0.1.31',
-  default_options : ['warning_level=3', 'c_std=gnu99'],
+  default_options : ['warning_level=everything', 'c_std=c99'],
 )
 
 zlib_dep = dependency ('zlib')
@@ -14,8 +14,12 @@ if get_option ('debug')
 endif
 
 grf_inc = include_directories ('includes')
-grf_src = ['src/zlib.c', 'src/euc_kr.c', 'src/hash_tables.c', 'src/grf.c', 'src/main.c']
-grf_lib = library ('grf', grf_src, dependencies: zlib_dep, include_directories: grf_inc)
+grf_src = ['src/zlib.c', 'src/euc_kr.c', 'src/hash_tables.c',
+           'src/grf.c', 'src/main.c']
+grf_lib = library ('grf', grf_src,
+  dependencies        : zlib_dep,
+  include_directories : grf_inc
+)
 grf_dep = declare_dependency (
   include_directories : grf_inc, 
   dependencies        : zlib_dep,
